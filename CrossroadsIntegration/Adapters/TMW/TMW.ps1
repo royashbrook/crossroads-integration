@@ -13,6 +13,8 @@ function Get-CrossroadsTMWData {
     [ValidateSet('tank_id', 'bucket')] [string]$TankNumber = 'tank_id'
   )
   if ($null -ne $From -and $null -ne $Through -and $Through -le $From) { throw 'Through must be after From.' }
+  # ValidateSet ignores case; the SQL compares exact text, so bind the canonical spelling
+  $TankNumber = $TankNumber.ToLowerInvariant()
   $parameters = @{ BillTo = $BillTo; Division = if ($Division) { $Division } else { $null }; From = $From; Through = $Through; TankNumber = $TankNumber }
   foreach ($order in @(Get-CrossroadsSqlData -SqlFile $SqlFile -ConnectionString $ConnectionString -Parameters $parameters)) {
     foreach ($request in $order.requests) {

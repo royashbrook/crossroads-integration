@@ -58,7 +58,8 @@ function Invoke-CrossroadsOrders {
       $ErrorActionPreference = 'Stop'
       $route = @{ BaseUrl = $s.base_url; Tenant = $s.tenant; DestinationTenant = $s.destination_tenant }
       # which TMW number names a tank to Crossroads: the tank id (default) or the forecast bucket
-      $tank = if ($s.tank_number) { @{ TankNumber = [string]$s.tank_number } } else { @{} }
+      # only an absent key takes the default; any value present, empty or false included, must pass validation
+      $tank = if ($null -ne $s.tank_number) { @{ TankNumber = [string]$s.tank_number } } else { @{} }
       $cache = if ($s.cache) { [string]$s.cache } else { 'cache/{0}' }
       "`n`n"
       l 'Start'; "Crossroads: {0}" -f $s.base_url
