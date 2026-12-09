@@ -46,8 +46,22 @@ Describe 'Public package' {
     Mock Get-CrossroadsSqlData -ModuleName CrossroadsIntegration { }
     $null = Get-CrossroadsTMWData -BillTo "ACCOUNT'QUOTED" -Division DIVISION -From '2026-01-01' -Through '2026-01-02' -SqlFile custom.sql -ConnectionString test
     Should -Invoke Get-CrossroadsSqlData -ModuleName CrossroadsIntegration -Exactly -Times 1 -ParameterFilter {
-      $Parameters.BillTo -ceq "ACCOUNT'QUOTED" -and $Parameters.Division -ceq 'DIVISION' -and $SqlFile -eq 'custom.sql' -and $ConnectionString -eq 'test'
+      $Parameters.BillTo -ceq "ACCOUNT'QUOTED" -and $Parameters.Division -ceq 'DIVISION' -and $SqlFile -eq 'custom.sql' -and $ConnectionString -eq 'test' -and
+      $Parameters.TankNumber -ceq 'tank_id'
     }
+  }
+
+  It 'passes the tank number choice to SQL and refuses an unknown one before any read' {
+    Mock Get-CrossroadsSqlData -ModuleName CrossroadsIntegration { }
+    $null = Get-CrossroadsTMWData -BillTo ACCOUNT -TankNumber bucket -SqlFile custom.sql -ConnectionString test
+    $null = Get-CrossroadsTMWData -BillTo ACCOUNT -TankNumber BUCKET -SqlFile custom.sql -ConnectionString test
+    $null = Get-CrossroadsTMWData -BillTo ACCOUNT -TankNumber Tank_Id -SqlFile custom.sql -ConnectionString test
+    Should -Invoke Get-CrossroadsSqlData -ModuleName CrossroadsIntegration -Exactly -Times 2 -ParameterFilter { $Parameters.TankNumber -ceq 'bucket' }
+    Should -Invoke Get-CrossroadsSqlData -ModuleName CrossroadsIntegration -Exactly -Times 1 -ParameterFilter { $Parameters.TankNumber -ceq 'tank_id' }
+    foreach ($bad in 'slot', '') {
+      { Get-CrossroadsTMWData -BillTo ACCOUNT -TankNumber $bad -SqlFile custom.sql -ConnectionString test } | Should -Throw
+    }
+    Should -Invoke Get-CrossroadsSqlData -ModuleName CrossroadsIntegration -Exactly -Times 3
   }
 
   It 'reassembles split SQL JSON before parsing and retains date strings' {

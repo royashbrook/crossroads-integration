@@ -53,6 +53,23 @@ Describe 'Invoke-CrossroadsOrders' {
     Should -Invoke Send-CrossroadsDelivery -ModuleName CrossroadsIntegration -Times 2 -Exactly -ParameterFilter { $OriginInstance -eq 'TMW' }
   }
 
+  It 'names tanks by tank id unless the settings ask for the forecast bucket' {
+    Invoke-CrossroadsOrders (Set-Settings $dir $base) | Out-Null
+    Should -Invoke Receive-CrossroadsTMWData -ModuleName CrossroadsIntegration -Times 2 -Exactly -ParameterFilter { -not $PesterBoundParameters.ContainsKey('TankNumber') }
+    $other = Join-Path $TestDrive "orders-$([guid]::NewGuid())"
+    Invoke-CrossroadsOrders (Set-Settings $other ($base + @{ tank_number = 'bucket' })) | Out-Null
+    Should -Invoke Receive-CrossroadsTMWData -ModuleName CrossroadsIntegration -Times 2 -Exactly -ParameterFilter { $TankNumber -eq 'bucket' }
+  }
+
+  It 'refuses a tank number setting that is present but not a choice, before any read or send' -ForEach @(
+    @{ value = '' }, @{ value = $false }, @{ value = 0 }, @{ value = 'slot' }
+  ) {
+    $bad = Join-Path $TestDrive "orders-$([guid]::NewGuid())"
+    { Invoke-CrossroadsOrders (Set-Settings $bad ($base + @{ tank_number = $value })) } | Should -Throw
+    Should -Invoke Receive-CrossroadsTMWData -ModuleName CrossroadsIntegration -Times 0 -Exactly
+    Should -Invoke Send-CrossroadsDelivery -ModuleName CrossroadsIntegration -Times 0 -Exactly
+  }
+
   It 'passes optional filename-day cleanup without changing retention filters' {
     $base.filename_date_format = 'yyyyMMdd'
     $path = Set-Settings $dir $base

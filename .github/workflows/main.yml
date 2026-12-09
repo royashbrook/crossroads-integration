@@ -23,7 +23,7 @@ jobs:
           fetch-depth: 0
       - name: Install test modules
         shell: pwsh
-        run: Install-Module Pester,PSScriptAnalyzer,CrossroadsClient,ShipsDocuments,Clear-Files,Add-PrefixForLogging -Scope CurrentUser -Force -SkipPublisherCheck
+        run: ./scripts/Install-Dependencies.ps1 -Extra Pester,PSScriptAnalyzer
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install dependencies
         shell: pwsh
-        run: Install-Module CrossroadsClient,ShipsDocuments,Clear-Files,Add-PrefixForLogging -Scope CurrentUser -Force
+        run: ./scripts/Install-Dependencies.ps1
       - uses: actions/checkout@v7
         if: github.event_name == 'pull_request'
         with:
@@ -99,7 +99,7 @@ jobs:
           PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
         run: |
           $path = Join-Path $env:RUNNER_TEMP CrossroadsIntegration
-          Install-Module CrossroadsClient,ShipsDocuments,Clear-Files,Add-PrefixForLogging -Scope CurrentUser -Force
+          ./scripts/Install-Dependencies.ps1
           $manifest = Import-PowerShellDataFile ./CrossroadsIntegration/CrossroadsIntegration.psd1
           foreach ($file in $manifest.FileList) {
             $target = Join-Path $path $file

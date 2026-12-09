@@ -72,7 +72,12 @@ select @Source = (select
 			, (7, f.fgt_deliverytank7), (8, f.fgt_deliverytank8), (9, f.fgt_deliverytank9), (10, f.fgt_deliverytank10)
 		) a(bucket, quantity)
 		outer apply (
-			select [tank_id] = case when count(*) = 1 then convert(varchar(20), min(td.cmp_tank_id)) end
+			-- the slot still has to resolve to one compatible tank; @TankNumber only picks which number names it
+			select [tank_id] = case
+				when count(*) != 1 then null
+				when @TankNumber = 'bucket' then convert(varchar(20), a.bucket)
+				else convert(varchar(20), min(td.cmp_tank_id))
+			end
 			from company_tankdetail td
 			where td.cmp_id = d.cmp_id and td.forecast_bucket = a.bucket
 				and (td.cmd_code = f.cmd_code or td.activecommoditycode = f.cmd_code

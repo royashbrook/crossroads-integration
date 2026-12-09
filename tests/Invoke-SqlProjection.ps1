@@ -118,6 +118,8 @@ try {
   [pscustomobject]@{orders=$actual.Count;requests=$requests;payloads_match=$true;create_covers_update=$true;projection_seconds=$projectionSeconds} | Format-List
   . (Join-Path $PSScriptRoot 'Test-SqlEligibility.ps1')
   Test-SqlEligibility $connectionString $sql $fixture
+  . (Join-Path $PSScriptRoot 'Test-SqlTankNumber.ps1')
+  Test-SqlTankNumber $connectionString
 }
 finally {
   docker rm -f $container

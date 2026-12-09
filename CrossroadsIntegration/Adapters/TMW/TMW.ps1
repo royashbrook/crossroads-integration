@@ -9,10 +9,13 @@ function Get-CrossroadsTMWData {
     [string[]]$SqlFile = @(
       (Join-Path $PSScriptRoot 'Get-Source.sql')
       (Join-Path $PSScriptRoot 'Get-Requests.sql')
-    )
+    ),
+    [ValidateSet('tank_id', 'bucket')] [string]$TankNumber = 'tank_id'
   )
   if ($null -ne $From -and $null -ne $Through -and $Through -le $From) { throw 'Through must be after From.' }
-  $parameters = @{ BillTo = $BillTo; Division = if ($Division) { $Division } else { $null }; From = $From; Through = $Through }
+  # ValidateSet ignores case; the SQL compares exact text, so bind the canonical spelling
+  $TankNumber = $TankNumber.ToLowerInvariant()
+  $parameters = @{ BillTo = $BillTo; Division = if ($Division) { $Division } else { $null }; From = $From; Through = $Through; TankNumber = $TankNumber }
   foreach ($order in @(Get-CrossroadsSqlData -SqlFile $SqlFile -ConnectionString $ConnectionString -Parameters $parameters)) {
     foreach ($request in $order.requests) {
       $request.payload_json = ConvertTo-CompactJson $request.payload_json
@@ -33,12 +36,13 @@ function Receive-CrossroadsTMWData {
     [Nullable[datetime]]$Through,
     [string]$ConnectionString = $env:CONNECTION_STRING,
     [string[]]$SqlFile,
-    [string]$CacheDir = (Join-Path $PWD 'cache')
+    [string]$CacheDir = (Join-Path $PWD 'cache'),
+    [ValidateSet('tank_id', 'bucket')] [string]$TankNumber = 'tank_id'
   )
   $index = Initialize-Delivery $CacheDir
   $cursor = Get-CrossroadsDeliveryCursor $CacheDir
   if ($null -eq $From -and $null -ne $cursor) { $From = $cursor.AddMinutes(-5) }
-  $source = @{ BillTo = $BillTo; Division = $Division; From = $From; Through = $Through; ConnectionString = $ConnectionString }
+  $source = @{ BillTo = $BillTo; Division = $Division; From = $From; Through = $Through; ConnectionString = $ConnectionString; TankNumber = $TankNumber }
   if ($SqlFile) { $source.SqlFile = $SqlFile }
   $orders = @(Get-CrossroadsTMWData @source)
   $staged = @(Add-Delivery $orders $BaseUrl $CacheDir $true $Tenant $DestinationTenant $index)
