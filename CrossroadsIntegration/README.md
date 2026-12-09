@@ -22,12 +22,14 @@ cleans up with `keepdays` and `purgefiles`. Optional `filename_date_format`
 instead of filesystem age, for fresh-clone jobs. The cutoff day is retained.
 Without that setting, cleanup keeps its existing mtime behavior. This applies
 to feed artifacts only, not delivery receipts or business cache expiry.
+Optional `tank_number` (`tank_id` by default, or `bucket`) picks which TMW number names a delivered
+tank; see TMW Eligibility below.
 
 ```json
 {
   "keepdays": 10, "purgefiles": "*.log",
   "base_url": "https://example/api", "tenant": "ORIGIN", "destination_tenant": "DEST",
-  "origin_instance": "optional",
+  "origin_instance": "optional", "tank_number": "tank_id",
   "division": "DIV", "billtos": ["BILLTO"],
   "client_id": "env:CROSSROADS_CLIENT_ID", "client_secret": "env:CROSSROADS_CLIENT_SECRET",
   "connection_string": "env:CONNECTION_STRING"
@@ -149,7 +151,7 @@ The adapter excludes nonpositive freight and site/product totals that round to z
 
 Non-complete status requests include both `delivery_eta` and `eta` using the delivery estimate. `actual` remains the source event timestamp, or null when no event is recorded. Missing or invalid estimates omit the status without hiding eligible creates and updates. Completion requires its actual event time, not an estimate.
 
-Delivery allocation slots map through `company_tankdetail.forecast_bucket` to `cmp_tank_id`; the slot number is not the tank ID. A unique, product-compatible tank assignment receives the freight's measured net quantity. Split allocations are sent only when every tank resolves and their quantities reconcile to the measured net total. A site's replace-mode drop is omitted if any positive freight line lacks usable allocation or timing data. No product-based fallback invents a delivered tank. Completion payloads are generated only when required BOL and drop data are eligible.
+Delivery allocation slots map through `company_tankdetail.forecast_bucket` to `cmp_tank_id`; the slot number is not the tank ID. A unique, product-compatible tank assignment receives the freight's measured net quantity. By default the drop names that tank by its `cmp_tank_id`. `-TankNumber bucket` (or `"tank_number": "bucket"` in a feed's settings) names it by its forecast bucket instead, for a Crossroads site mapping keyed by bucket. The slot must still resolve to one compatible tank either way. Switching the setting changes the tank on every drop payload whose bucket differs from its tank ID, so pending and future drops at those tanks resend; switch it together with the Crossroads mapping. Split allocations are sent only when every tank resolves and their quantities reconcile to the measured net total. A site's replace-mode drop is omitted if any positive freight line lacks usable allocation or timing data. No product-based fallback invents a delivered tank. Completion payloads are generated only when required BOL and drop data are eligible.
 
 `Get-CrossroadsDeliveryCursor` reads the last staged source watermark. `Set-CrossroadsDeliveryCursor` advances it after all returned rows are staged. Receive coordinates these for the TMW adapter. Callers using the lower-level commands must preserve that ordering themselves. The caller owns logs, scheduling and publishing cache state.
 

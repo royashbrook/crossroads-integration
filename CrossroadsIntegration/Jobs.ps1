@@ -22,7 +22,8 @@ function Read-CrossroadsSettings([string]$Path) {
   $settings.directory = Split-Path $full
   # the module runs under strict mode, where reading an absent key throws; optional ones read as null
   foreach ($name in 'cache', 'origin_instance', 'keepdays', 'purgefiles', 'dry_run', 'max_uploads', 'max_documents',
-    'budget_seconds', 'keep_days', 'prior_attempts', 'read_legacy_state', 'scope', 'ebe', 'state', 'timeout_seconds', 'filename_date_format') {
+    'budget_seconds', 'keep_days', 'prior_attempts', 'read_legacy_state', 'scope', 'ebe', 'state', 'timeout_seconds', 'filename_date_format',
+    'tank_number') {
     if (-not $settings.ContainsKey($name)) { $settings[$name] = $null }
   }
   $settings
@@ -56,6 +57,8 @@ function Invoke-CrossroadsOrders {
     & {
       $ErrorActionPreference = 'Stop'
       $route = @{ BaseUrl = $s.base_url; Tenant = $s.tenant; DestinationTenant = $s.destination_tenant }
+      # which TMW number names a tank to Crossroads: the tank id (default) or the forecast bucket
+      $tank = if ($s.tank_number) { @{ TankNumber = [string]$s.tank_number } } else { @{} }
       $cache = if ($s.cache) { [string]$s.cache } else { 'cache/{0}' }
       "`n`n"
       l 'Start'; "Crossroads: {0}" -f $s.base_url
@@ -66,7 +69,7 @@ function Invoke-CrossroadsOrders {
         # the step lines stay exactly as the log readers know them; the bill-to rides on its own line
         l 'Get Data'
         if (@($s.billtos).Count -gt 1) { $billTo }
-        $results = @(Receive-CrossroadsTMWData -BillTo $billTo -Division $s.division -ConnectionString $s.connection_string -CacheDir $cacheDir @route)
+        $results = @(Receive-CrossroadsTMWData -BillTo $billTo -Division $s.division -ConnectionString $s.connection_string -CacheDir $cacheDir @route @tank)
         l 'Use Data'
         $send = @{ ClientId = $s.client_id; ClientSecret = $s.client_secret; CacheDir = $cacheDir }
         if ($s.origin_instance) { $send.OriginInstance = $s.origin_instance }
