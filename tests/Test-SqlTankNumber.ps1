@@ -17,10 +17,10 @@ create table freightdetail (fgt_number int, stp_number int, cmd_code varchar(8),
 create table referencenumber (ord_hdrnumber int, ref_tablekey int, ref_table varchar(18), ref_type varchar(6), ref_number varchar(30), ref_sequence int);
 create table company_tankdetail (cmp_id varchar(8), cmp_tank_id int, forecast_bucket int, cmd_code varchar(8), activecommoditycode varchar(8), validcommoditylist varchar(100));
 
-insert orderheader values (1, 'BILL', 'DIV', 'CMP', '2026-01-01T08:00', '2026-01-01T12:00');
+insert orderheader values (1, 'BILL', 'DIV', 'CMP', '2026-01-01T08:00:00', '2026-01-01T12:00:00');
 insert stops values
-  (10, 1, 'LLD', 1, 'TERM', 'DNE', null, null, '2026-01-01T09:00', '2026-01-01T09:30', '2026-01-01T12:00', '2026-01-01T12:00'),
-  (11, 1, 'LUL', 2, 'SITE', 'DNE', '2026-01-01T10:00', '2026-01-01T14:00', '2026-01-01T10:30', '2026-01-01T11:00', '2026-01-01T12:00', '2026-01-01T12:00');
+  (10, 1, 'LLD', 1, 'TERM', 'DNE', null, null, '2026-01-01T09:00:00', '2026-01-01T09:30:00', '2026-01-01T12:00:00', '2026-01-01T12:00:00'),
+  (11, 1, 'LUL', 2, 'SITE', 'DNE', '2026-01-01T10:00:00', '2026-01-01T14:00:00', '2026-01-01T10:30:00', '2026-01-01T11:00:00', '2026-01-01T12:00:00', '2026-01-01T12:00:00');
 insert company values ('SITE', 'Site', 'TX'), ('TERM', 'Terminal', 'TX'), ('SUP', 'Supplier', 'TX');
 insert commodity values ('101', '100');
 insert freightdetail values (100, 11, '101', 'Gasoline', 'SUP', 'TERM', 8000, 7900, 0, null, null, 5000, 2900, null, null, null, null, null, null, null);
